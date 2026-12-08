@@ -19,7 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import nl.knaw.dans.lib.dataverse.DataverseHttpResponse;
 import nl.knaw.dans.lib.dataverse.ExampleBase;
 import nl.knaw.dans.lib.dataverse.model.DataMessage;
-import nl.knaw.dans.lib.dataverse.model.dataset.DatasetArchivalStatus;
+import nl.knaw.dans.lib.dataverse.model.dataset.ArchivalStatus;
 
 @Slf4j
 public class DatasetSetArchivalStatus extends ExampleBase {
@@ -27,11 +27,11 @@ public class DatasetSetArchivalStatus extends ExampleBase {
     public static void main(String[] args) throws Exception {
         String persistentId = args[0];
         String version = args[1];
-        String status = args[2];
+        ArchivalStatus status = ArchivalStatus.fromValue(args[2]);
         String message = args[3];
 
         log.info("Setting archival status for {} version {} to {} ({})", persistentId, version, status, message);
-        DataverseHttpResponse<DataMessage> r = client.dataset(persistentId).setArchivalStatus(version, new DatasetArchivalStatus(status, message));
+        DataverseHttpResponse<DataMessage> r = client.dataset(persistentId).setArchivalStatus(version, status, message);
         log.info("Response message: {}", r.getEnvelopeAsJson().toPrettyString());
         log.info("Message: {}", r.getData().getMessage());
     }
