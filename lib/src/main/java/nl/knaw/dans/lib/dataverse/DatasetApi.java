@@ -1039,6 +1039,11 @@ public class DatasetApi extends AbstractTargetedApi {
         return getVersion(Version.LATEST.toString(), true).getData().getVersionState();
     }
 
+    private Path archivalStatusPath(String version) {
+        // subPath, unlike buildPath(targetBase, persistendId, ...), also works if the dataset is identified by its database id
+        return buildPath(subPath(version), "archivalStatus");
+    }
+
     /**
      * Returns the archival status of the dataset.
      *
@@ -1050,7 +1055,7 @@ public class DatasetApi extends AbstractTargetedApi {
      * target="_blank">Dataverse documentation</a>
      */
     public DataverseHttpResponse<DatasetArchivalStatus> getArchivalStatus(String version) throws IOException, DataverseException {
-        return httpClientWrapper.get(buildPath(targetBase, persistendId, version, "archivalStatus"), params(emptyMap()), extraHeaders,
+        return httpClientWrapper.get(archivalStatusPath(version), params(emptyMap()), extraHeaders,
             DatasetArchivalStatus.class);
     }
 
@@ -1098,7 +1103,7 @@ public class DatasetApi extends AbstractTargetedApi {
      * target="_blank">Dataverse documentation</a>
      */
     public DataverseHttpResponse<DataMessage> setArchivalStatus(String version, String json) throws IOException, DataverseException {
-        return httpClientWrapper.putJsonString(buildPath(targetBase, persistendId, version, "archivalStatus"), json, params(emptyMap()), extraHeaders,
+        return httpClientWrapper.putJsonString(archivalStatusPath(version), json, params(emptyMap()), extraHeaders,
             DataMessage.class);
     }
 
@@ -1113,6 +1118,6 @@ public class DatasetApi extends AbstractTargetedApi {
      * target="_blank">Dataverse documentation</a>
      */
     public DataverseHttpResponse<DataMessage> deleteArchivalStatus(String version) throws IOException, DataverseException {
-        return httpClientWrapper.delete(buildPath(targetBase, persistendId, version, "archivalStatus"), params(emptyMap()), DataMessage.class);
+        return httpClientWrapper.delete(archivalStatusPath(version), params(emptyMap()), DataMessage.class);
     }
 }
