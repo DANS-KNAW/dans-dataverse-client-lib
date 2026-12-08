@@ -22,6 +22,7 @@ import nl.knaw.dans.lib.dataverse.model.Lock;
 import nl.knaw.dans.lib.dataverse.model.RoleAssignment;
 import nl.knaw.dans.lib.dataverse.model.RoleAssignmentReadOnly;
 import nl.knaw.dans.lib.dataverse.model.StorageDriver;
+import nl.knaw.dans.lib.dataverse.model.dataset.ArchivalStatus;
 import nl.knaw.dans.lib.dataverse.model.dataset.DatasetArchivalStatus;
 import nl.knaw.dans.lib.dataverse.model.dataset.DatasetLatestVersion;
 import nl.knaw.dans.lib.dataverse.model.dataset.DatasetPublicationResult;
@@ -78,8 +79,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * Returns metadata of the latest version of the dataset <b>that you can see with your permissions</b>. If there is a draft for a new version this
      * is returned in the field
      * <code>latestVersionPublishingState</code>. The use of this method is not recommended, as the {@link #getVersion(String)} method is more
-     * explicit and you can retrieve the latest version by
-     * passing either {@link Version#LATEST}, {@link Version#DRAFT} or {@link Version#LATEST_PUBLISHED} as the version parameter.
+     * explicit and you can retrieve the latest version by passing either {@link Version#LATEST}, {@link Version#DRAFT} or
+     * {@link Version#LATEST_PUBLISHED} as the version parameter.
      *
      * @return a JSON object that starts at the dataset level, most fields are replicated at the dataset version level.
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
@@ -145,6 +146,25 @@ public class DatasetApi extends AbstractTargetedApi {
     public DataverseHttpResponse<List<DatasetVersion>> getAllVersions() throws IOException, DataverseException {
         // Not specifying a version results in getting all versions.
         return getVersionedFromTarget("", "", List.class, DatasetVersion.class);
+    }
+
+    /**
+     * Returns all versions of the dataset, optionally without the files and the metadata blocks of each version, which makes the response much
+     * smaller.
+     *
+     * @param excludeFiles          whether to leave out the files of each version
+     * @param excludeMetadataBlocks whether to leave out the metadata blocks of each version
+     * @return list of objects containing dataset version metadata
+     * @throws IOException        when I/O problems occur during the interaction with Dataverse
+     * @throws DataverseException when Dataverse fails to perform the request
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#list-versions-of-a-dataset" target="_blank">Dataverse
+     * documentation</a>
+     */
+    public DataverseHttpResponse<List<DatasetVersion>> getAllVersions(boolean excludeFiles, boolean excludeMetadataBlocks)
+        throws IOException, DataverseException {
+        return getVersionedFromTarget("", "", Map.of(
+            "excludeFiles", Collections.singletonList(Boolean.toString(excludeFiles)),
+            "excludeMetadataBlocks", Collections.singletonList(Boolean.toString(excludeMetadataBlocks))), List.class, DatasetVersion.class);
     }
 
     /**
@@ -1032,6 +1052,23 @@ public class DatasetApi extends AbstractTargetedApi {
     public DataverseHttpResponse<DatasetArchivalStatus> getArchivalStatus(String version) throws IOException, DataverseException {
         return httpClientWrapper.get(buildPath(targetBase, persistendId, version, "archivalStatus"), params(emptyMap()), extraHeaders,
             DatasetArchivalStatus.class);
+    }
+
+    /**
+     * Sets the archival status of a dataset version. Only superusers can do this.
+     *
+     * @param version the version of the dataset
+     * @param status  the status; must be settable (see {@link ArchivalStatus#isSettable()})
+     * @param message the location (URL) of the archival copy if the status is {@link ArchivalStatus#SUCCESS}, otherwise a description of the status
+     * @return a message from Dataverse
+     * @throws IOException        when I/O problems occur during the interaction with Dataverse
+     * @throws DataverseException when Dataverse fails to perform the request
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#set-the-archival-status-of-a-dataset-by-version"
+     * target="_blank">Dataverse documentation</a>
+     */
+    public DataverseHttpResponse<DataMessage> setArchivalStatus(String version, ArchivalStatus status, String message)
+        throws IOException, DataverseException {
+        return setArchivalStatus(version, new DatasetArchivalStatus(status.getValue(), message));
     }
 
     /**
