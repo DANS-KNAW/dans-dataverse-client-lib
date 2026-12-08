@@ -22,6 +22,7 @@ import nl.knaw.dans.lib.dataverse.model.Lock;
 import nl.knaw.dans.lib.dataverse.model.RoleAssignment;
 import nl.knaw.dans.lib.dataverse.model.RoleAssignmentReadOnly;
 import nl.knaw.dans.lib.dataverse.model.StorageDriver;
+import nl.knaw.dans.lib.dataverse.model.dataset.ArchivalStatus;
 import nl.knaw.dans.lib.dataverse.model.dataset.DatasetArchivalStatus;
 import nl.knaw.dans.lib.dataverse.model.dataset.DatasetLatestVersion;
 import nl.knaw.dans.lib.dataverse.model.dataset.DatasetPublicationResult;
@@ -75,14 +76,17 @@ public class DatasetApi extends AbstractTargetedApi {
     }
 
     /**
-     * Returns metadata of the latest version of the dataset <b>that you can see with your permissions</b>. If there is a draft for a new version this is returned in the field
-     * <code>latestVersionPublishingState</code>. The use of this method is not recommended, as the {@link #getVersion(String)} method is more explicit and you can retrieve the latest version by
-     * passing either {@link Version#LATEST}, {@link Version#DRAFT} or {@link Version#LATEST_PUBLISHED} as the version parameter.
+     * Returns metadata of the latest version of the dataset <b>that you can see with your permissions</b>. If there is a draft for a new version this
+     * is returned in the field
+     * <code>latestVersionPublishingState</code>. The use of this method is not recommended, as the {@link #getVersion(String)} method is more
+     * explicit and you can retrieve the latest version by passing either {@link Version#LATEST}, {@link Version#DRAFT} or
+     * {@link Version#LATEST_PUBLISHED} as the version parameter.
      *
      * @return a JSON object that starts at the dataset level, most fields are replicated at the dataset version level.
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#get-json-representation-of-a-dataset" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#get-json-representation-of-a-dataset" target="_blank">Dataverse
+     * documentation</a>
      * @deprecated use {@link #getVersion()} instead
      */
     @Deprecated(since = "1.1.0", forRemoval = true)
@@ -91,8 +95,9 @@ public class DatasetApi extends AbstractTargetedApi {
     }
 
     /**
-     * Retrieves that latest version of a dataset <b>that you can see with your permissions</b>. The difference with {@link #getLatestVersion()} is that the latter returns a different type of object.
-     * The use of {@link #getLatestVersion()} is not recommended, as {@link #getVersion(String)} gives you more control over the version you want to retrieve.
+     * Retrieves that latest version of a dataset <b>that you can see with your permissions</b>. The difference with {@link #getLatestVersion()} is
+     * that the latter returns a different type of object. The use of {@link #getLatestVersion()} is not recommended, as {@link #getVersion(String)}
+     * gives you more control over the version you want to retrieve.
      *
      * @return object containing the dataset version metadata
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
@@ -127,18 +132,39 @@ public class DatasetApi extends AbstractTargetedApi {
     public DataverseHttpResponse<DatasetVersion> getVersion(@NonNull String version, boolean excludeFiles) throws IOException, DataverseException {
         if (StringUtils.isBlank(version))
             throw new IllegalArgumentException("Argument 'version' may not be empty");
-        return getVersionedFromTarget("", version, Map.of("excludeFiles", Collections.singletonList(Boolean.toString(excludeFiles))), DatasetVersion.class);
+        return getVersionedFromTarget("", version, Map.of("excludeFiles", Collections.singletonList(Boolean.toString(excludeFiles))),
+            DatasetVersion.class);
     }
 
     /**
      * @return list of objects containing dataset version metadata
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#list-versions-of-a-dataset" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#list-versions-of-a-dataset" target="_blank">Dataverse
+     * documentation</a>
      */
     public DataverseHttpResponse<List<DatasetVersion>> getAllVersions() throws IOException, DataverseException {
         // Not specifying a version results in getting all versions.
         return getVersionedFromTarget("", "", List.class, DatasetVersion.class);
+    }
+
+    /**
+     * Returns all versions of the dataset, optionally without the files and the metadata blocks of each version, which makes the response much
+     * smaller.
+     *
+     * @param excludeFiles          whether to leave out the files of each version
+     * @param excludeMetadataBlocks whether to leave out the metadata blocks of each version
+     * @return list of objects containing dataset version metadata
+     * @throws IOException        when I/O problems occur during the interaction with Dataverse
+     * @throws DataverseException when Dataverse fails to perform the request
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#list-versions-of-a-dataset" target="_blank">Dataverse
+     * documentation</a>
+     */
+    public DataverseHttpResponse<List<DatasetVersion>> getAllVersions(boolean excludeFiles, boolean excludeMetadataBlocks)
+        throws IOException, DataverseException {
+        return getVersionedFromTarget("", "", Map.of(
+            "excludeFiles", Collections.singletonList(Boolean.toString(excludeFiles)),
+            "excludeMetadataBlocks", Collections.singletonList(Boolean.toString(excludeMetadataBlocks))), List.class, DatasetVersion.class);
     }
 
     /**
@@ -168,8 +194,8 @@ public class DatasetApi extends AbstractTargetedApi {
 
     /**
      * @param updateType      major or minor version update
-     * @param assureIsIndexed To make sure that indexing has already happened the `assureIsIndexed` is set to `true`, it will then cause Dataverse to fail fast if indexing is still pending. In this
-     *                        case the publish request will be retried a number of times.
+     * @param assureIsIndexed To make sure that indexing has already happened the `assureIsIndexed` is set to `true`, it will then cause Dataverse to
+     *                        fail fast if indexing is still pending. In this case the publish request will be retried a number of times.
      * @return dataset publication result
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
@@ -185,7 +211,8 @@ public class DatasetApi extends AbstractTargetedApi {
             return publishWithoutRetries(updateType, false);
     }
 
-    private DataverseHttpResponse<DataMessage> publishWithoutRetries(UpdateType updateType, boolean assureIsIndexed) throws IOException, DataverseException {
+    private DataverseHttpResponse<DataMessage> publishWithoutRetries(UpdateType updateType, boolean assureIsIndexed)
+        throws IOException, DataverseException {
         HashMap<String, List<String>> parameters = new HashMap<>();
         parameters.put("assureIsIndexed", singletonList(String.valueOf(assureIsIndexed)));
         parameters.put("type", singletonList(updateType.toString()));
@@ -224,9 +251,11 @@ public class DatasetApi extends AbstractTargetedApi {
         throw new RuntimeException("This should never happen, either should have returned or thrown another error");
     }
 
-    public DataverseHttpResponse<DatasetPublicationResult> releaseMigrated(String publicationDateJsonLd, boolean assureIsIndexed) throws IOException, DataverseException {
+    public DataverseHttpResponse<DatasetPublicationResult> releaseMigrated(String publicationDateJsonLd, boolean assureIsIndexed)
+        throws IOException, DataverseException {
         Map<String, List<String>> parameters = singletonMap("assureIsIndexed", singletonList(String.valueOf(assureIsIndexed)));
-        return httpClientWrapper.postJsonLdString(subPath("actions/:releasemigrated"), publicationDateJsonLd, params(parameters), emptyMap(), DatasetPublicationResult.class);
+        return httpClientWrapper.postJsonLdString(subPath("actions/:releasemigrated"), publicationDateJsonLd, params(parameters), emptyMap(),
+            DatasetPublicationResult.class);
     }
 
     /**
@@ -235,14 +264,17 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return a data message
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/admin/dataverses-datasets.html#update-metadata-for-a-published-dataset-at-the-pid-provider" target="_blank">Dataverse documentation</a>
+     * @see <a
+     * href="https://guides.dataverse.org/en/latest/admin/dataverses-datasets.html#update-metadata-for-a-published-dataset-at-the-pid-provider"
+     * target="_blank">Dataverse documentation</a>
      */
     public DataverseHttpResponse<DataMessage> updateRegistrationMetadata() throws IOException, DataverseException {
         return httpClientWrapper.postJsonString(subPath("modifyRegistrationMetadata"), "", params(emptyMap()), extraHeaders, DataMessage.class);
     }
 
     /**
-     * Edits the current draft's metadata, adding the fields that do not exist yet. If `replace` is set to `false`, all specified fields must be either currently empty or allow multiple values.
+     * Edits the current draft's metadata, adding the fields that do not exist yet. If `replace` is set to `false`, all specified fields must be
+     * either currently empty or allow multiple values.
      *
      * @param s JSON document containing the edits to perform
      * @return DatasetVersion
@@ -255,7 +287,8 @@ public class DatasetApi extends AbstractTargetedApi {
     }
 
     /**
-     * Edits the current draft's metadata, adding the fields that do not exist yet. If `replace` is set to `false`, all specified fields must be either currently empty or allow multiple values.
+     * Edits the current draft's metadata, adding the fields that do not exist yet. If `replace` is set to `false`, all specified fields must be
+     * either currently empty or allow multiple values.
      *
      * @param s            JSON document containing the edits to perform
      * @param metadataKeys the HashMap maps the names of the metadata blocks to their 'secret' key values.
@@ -269,7 +302,8 @@ public class DatasetApi extends AbstractTargetedApi {
     }
 
     /**
-     * Edits the current draft's metadata, adding the fields that do not exist yet. If `replace` is set to `false`, all specified fields must be either currently empty or allow multiple values.
+     * Edits the current draft's metadata, adding the fields that do not exist yet. If `replace` is set to `false`, all specified fields must be
+     * either currently empty or allow multiple values.
      *
      * @param s       JSON document containing the edits to perform
      * @param replace whether to replace existing values
@@ -283,8 +317,9 @@ public class DatasetApi extends AbstractTargetedApi {
     }
 
     /**
-     * Edits the current draft's metadata, adding the fields that do not exist yet. If `replace` is set to `false`, all specified fields must be either currently empty or allow multiple values.
-     * Whenever there are metadata field from a block that is protected by a 'key', the corresponding keys must be provided.
+     * Edits the current draft's metadata, adding the fields that do not exist yet. If `replace` is set to `false`, all specified fields must be
+     * either currently empty or allow multiple values. Whenever there are metadata field from a block that is protected by a 'key', the corresponding
+     * keys must be provided.
      *
      * @param s            JSON document containing the edits to perform
      * @param replace      whether to replace existing values
@@ -294,7 +329,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @throws DataverseException when Dataverse fails to perform the request
      * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#edit-dataset-metadata" target="_blank">Dataverse documentation</a>
      */
-    public DataverseHttpResponse<DatasetVersion> editMetadata(String s, Boolean replace, Map<String, String> metadataKeys) throws IOException, DataverseException {
+    public DataverseHttpResponse<DatasetVersion> editMetadata(String s, Boolean replace, Map<String, String> metadataKeys)
+        throws IOException, DataverseException {
         Map<String, List<String>> queryParams = getQueryParamsFromMetadataKeys(metadataKeys);
         if (replace)
             /*
@@ -306,7 +342,8 @@ public class DatasetApi extends AbstractTargetedApi {
     }
 
     /**
-     * Edits the current draft's metadata, adding the fields that do not exist yet. If `replace` is set to `false`, all specified fields must be either currently empty or allow multiple values.
+     * Edits the current draft's metadata, adding the fields that do not exist yet. If `replace` is set to `false`, all specified fields must be
+     * either currently empty or allow multiple values.
      *
      * @param fields  list of fields to edit
      * @param replace whether to replace existing values
@@ -320,7 +357,8 @@ public class DatasetApi extends AbstractTargetedApi {
     }
 
     /**
-     * Edits the current draft's metadata, adding the fields that do not exist yet. If `replace` is set to `false`, all specified fields must be either currently empty or allow multiple values.
+     * Edits the current draft's metadata, adding the fields that do not exist yet. If `replace` is set to `false`, all specified fields must be
+     * either currently empty or allow multiple values.
      *
      * @param fields       list of fields to edit
      * @param replace      whether to replace existing values
@@ -330,7 +368,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @throws DataverseException when Dataverse fails to perform the request
      * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#edit-dataset-metadata" target="_blank">Dataverse documentation</a>
      */
-    public DataverseHttpResponse<DatasetVersion> editMetadata(FieldList fields, Boolean replace, Map<String, String> metadataKeys) throws IOException, DataverseException {
+    public DataverseHttpResponse<DatasetVersion> editMetadata(FieldList fields, Boolean replace, Map<String, String> metadataKeys)
+        throws IOException, DataverseException {
         return editMetadata(httpClientWrapper.writeValueAsString(fields), replace, metadataKeys);
     }
 
@@ -357,11 +396,13 @@ public class DatasetApi extends AbstractTargetedApi {
      * @throws DataverseException when Dataverse fails to perform the request
      * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#edit-dataset-metadata" target="_blank">Dataverse documentation</a>
      */
-    public DataverseHttpResponse<DatasetVersion> editMetadata(FieldList fields, Map<String, String> metadataKeys) throws IOException, DataverseException {
+    public DataverseHttpResponse<DatasetVersion> editMetadata(FieldList fields, Map<String, String> metadataKeys)
+        throws IOException, DataverseException {
         return editMetadata(fields, true, metadataKeys);
     }
 
-    public DataverseHttpResponse<DatasetVersion> deleteMetadata(FieldList fields, Map<String, String> metadataKeys) throws IOException, DataverseException {
+    public DataverseHttpResponse<DatasetVersion> deleteMetadata(FieldList fields, Map<String, String> metadataKeys)
+        throws IOException, DataverseException {
         return deleteMetadata(httpClientWrapper.writeValueAsString(fields), metadataKeys);
     }
 
@@ -382,7 +423,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return a generic DataverseHttpResponse
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/developers/dataset-semantic-metadata-api.html#add-dataset-metadata" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/developers/dataset-semantic-metadata-api.html#add-dataset-metadata"
+     * target="_blank">Dataverse documentation</a>
      */
     public DataverseHttpResponse<Object> updateMetadataFromJsonLd(String metadata, boolean replace) throws IOException, DataverseException {
         return updateMetadataFromJsonLd(metadata, replace, emptyMap());
@@ -395,9 +437,11 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return a generic DataverseResponse
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/developers/dataset-semantic-metadata-api.html#add-dataset-metadata" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/developers/dataset-semantic-metadata-api.html#add-dataset-metadata"
+     * target="_blank">Dataverse documentation</a>
      */
-    public DataverseHttpResponse<Object> updateMetadataFromJsonLd(String metadata, boolean replace, Map<String, String> metadataKeys) throws IOException, DataverseException {
+    public DataverseHttpResponse<Object> updateMetadataFromJsonLd(String metadata, boolean replace, Map<String, String> metadataKeys)
+        throws IOException, DataverseException {
         Map<String, List<String>> queryParams = getQueryParamsFromMetadataKeys(metadataKeys);
         queryParams.put("replace", singletonList((String.valueOf(replace))));
         return httpClientWrapper.putJsonLdString(subPath("metadata"), metadata, params(queryParams), extraHeaders, RoleAssignmentReadOnly.class);
@@ -408,7 +452,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return DatasetVersion
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#update-metadata-for-a-dataset" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#update-metadata-for-a-dataset" target="_blank">Dataverse
+     * documentation</a>
      */
     public DataverseHttpResponse<DatasetVersion> updateMetadata(String s) throws IOException, DataverseException {
         return updateMetadata(s, emptyMap());
@@ -420,7 +465,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return DatasetVersion
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#update-metadata-for-a-dataset" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#update-metadata-for-a-dataset" target="_blank">Dataverse
+     * documentation</a>
      */
     public DataverseHttpResponse<DatasetVersion> updateMetadata(String s, Map<String, String> metadataKeys) throws IOException, DataverseException {
         Map<String, List<String>> queryParams = getQueryParamsFromMetadataKeys(metadataKeys);
@@ -429,15 +475,16 @@ public class DatasetApi extends AbstractTargetedApi {
     }
 
     /**
-     * Note that not all the attributes of the DatasetVersion object are writable. Dataverse may ignore some (e.g., license) or return an error if some are filled in (e.g., files). However, for a few
-     * attributes, such as fileAccessRequest and termsOfAccess, it is necessary to pass the whole version object instead of only the metadata blocks (as is done in the example of the API
-     * documentation).
+     * Note that not all the attributes of the DatasetVersion object are writable. Dataverse may ignore some (e.g., license) or return an error if
+     * some are filled in (e.g., files). However, for a few attributes, such as fileAccessRequest and termsOfAccess, it is necessary to pass the whole
+     * version object instead of only the metadata blocks (as is done in the example of the API documentation).
      *
      * @param version a version object containing the new metadata
      * @return DatasetVersion
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#update-metadata-for-a-dataset" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#update-metadata-for-a-dataset" target="_blank">Dataverse
+     * documentation</a>
      */
     public DataverseHttpResponse<DatasetVersion> updateMetadata(DatasetVersion version) throws IOException, DataverseException {
         return updateMetadata(httpClientWrapper.writeValueAsString(version), emptyMap());
@@ -449,9 +496,11 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return DatasetVersion
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#update-metadata-for-a-dataset" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#update-metadata-for-a-dataset" target="_blank">Dataverse
+     * documentation</a>
      */
-    public DataverseHttpResponse<DatasetVersion> updateMetadata(DatasetVersion version, Map<String, String> metadataKeys) throws IOException, DataverseException {
+    public DataverseHttpResponse<DatasetVersion> updateMetadata(DatasetVersion version, Map<String, String> metadataKeys)
+        throws IOException, DataverseException {
         return updateMetadata(httpClientWrapper.writeValueAsString(version), metadataKeys);
     }
 
@@ -474,7 +523,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return role assignment information
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#list-role-assignments-on-a-dataverse-api" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#list-role-assignments-on-a-dataverse-api" target="_blank">Dataverse
+     * documentation</a>
      */
     public DataverseHttpResponse<List<RoleAssignmentReadOnly>> listRoleAssignments() throws IOException, DataverseException {
         return getUnversionedFromTarget("assignments", List.class, RoleAssignmentReadOnly.class);
@@ -485,10 +535,12 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return role assignment information
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#assign-a-new-role-on-a-dataset" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#assign-a-new-role-on-a-dataset" target="_blank">Dataverse
+     * documentation</a>
      */
     public DataverseHttpResponse<RoleAssignmentReadOnly> assignRole(String roleAssignment) throws IOException, DataverseException {
-        return httpClientWrapper.postJsonString(subPath("assignments"), roleAssignment, params(emptyMap()), extraHeaders, RoleAssignmentReadOnly.class);
+        return httpClientWrapper.postJsonString(subPath("assignments"), roleAssignment, params(emptyMap()), extraHeaders,
+            RoleAssignmentReadOnly.class);
     }
 
     public DataverseHttpResponse<RoleAssignmentReadOnly> assignRole(RoleAssignment roleAssignment) throws IOException, DataverseException {
@@ -500,7 +552,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return A data information message
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#delete-role-assignment-from-a-dataset" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#delete-role-assignment-from-a-dataset" target="_blank">Dataverse
+     * documentation</a>
      */
     public DataverseHttpResponse<DataMessage> deleteRoleAssignment(int roleAssignmentId) throws IOException, DataverseException {
         return httpClientWrapper.delete(subPath("assignments/" + roleAssignmentId), params(emptyMap()), DataMessage.class);
@@ -520,7 +573,8 @@ public class DatasetApi extends AbstractTargetedApi {
      */
     public DataverseHttpResponse<FileList> addFile(Path file, String metadata) throws IOException, DataverseException {
         MultipartEntityBuilder builder = MultipartEntityBuilder.create();
-        Optional.ofNullable(file).ifPresent(f -> builder.addPart("file", new FileBody(f.toFile(), ContentType.APPLICATION_OCTET_STREAM, f.getFileName().toString())));
+        Optional.ofNullable(file)
+            .ifPresent(f -> builder.addPart("file", new FileBody(f.toFile(), ContentType.APPLICATION_OCTET_STREAM, f.getFileName().toString())));
         Optional.ofNullable(metadata).ifPresent(m -> builder.addPart("jsonData", new StringBody(m, ContentType.APPLICATION_JSON)));
         return httpClientWrapper.post(subPath("add"), builder.build(), params(emptyMap()), extraHeaders, FileList.class);
     }
@@ -542,7 +596,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return a JSON object containing the upload URLs
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/developers/s3-direct-upload-api.html#requesting-direct-upload-of-a-datafile" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/developers/s3-direct-upload-api.html#requesting-direct-upload-of-a-datafile"
+     * target="_blank">Dataverse documentation</a>
      */
     public DataverseHttpResponse<DirectUploadURLs> getUploadUrls(long fileSize) throws IOException, DataverseException {
         return httpClientWrapper.get(subPath("uploadurls"), params(Map.of("size", List.of(String.valueOf(fileSize)))), DirectUploadURLs.class);
@@ -553,7 +608,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return a list of file metadata
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/developers/s3-direct-upload-api.html#adding-the-uploaded-file-to-the-dataset" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/developers/s3-direct-upload-api.html#adding-the-uploaded-file-to-the-dataset"
+     * target="_blank">Dataverse documentation</a>
      */
     public DataverseHttpResponse<FileList> addFile(PrestagedFile prestagedFile) throws IOException, DataverseException {
         MultipartEntityBuilder builder = MultipartEntityBuilder.create();
@@ -571,7 +627,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#submit-a-dataset-for-review">Dataverse documentation</a>
      */
     public DataverseHttpResponse<SubmitForReviewResult> submitForReview() throws IOException, DataverseException {
-        return httpClientWrapper.post(subPath("submitForReview"), new StringEntity(""), params(emptyMap()), extraHeaders, SubmitForReviewResult.class);
+        return httpClientWrapper.post(subPath("submitForReview"), new StringEntity(""), params(emptyMap()), extraHeaders,
+            SubmitForReviewResult.class);
     }
 
     // TODO: https://guides.dataverse.org/en/latest/api/native-api.html#return-a-dataset-to-author
@@ -593,7 +650,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return a {@code DataverseHttpResponse<StorageDriver>} containing the storage driver information
      * @throws DataverseException if there is an error specific to the Dataverse API interaction
      * @throws IOException        if a network or I/O error occurs during the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#configure-a-dataset-to-use-a-specific-file-store">Dataverse API Documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#configure-a-dataset-to-use-a-specific-file-store">Dataverse API
+     * Documentation</a>
      */
     public DataverseHttpResponse<StorageDriver> getStorageDriver() throws DataverseException, IOException {
         return httpClientWrapper.get(subPath("storageDriver"), params(emptyMap()), StorageDriver.class);
@@ -606,7 +664,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return a DataverseHttpResponse containing the response from the server
      * @throws DataverseException if an error occurs in the Dataverse operation
      * @throws IOException        if an input or output exception occurs
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#configure-a-dataset-to-use-a-specific-file-store">Dataverse API Documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#configure-a-dataset-to-use-a-specific-file-store">Dataverse API
+     * Documentation</a>
      */
     public DataverseHttpResponse<DataMessage> setStorageDriver(String label) throws DataverseException, IOException {
         return httpClientWrapper.putTextString(subPath("storageDriver"), label, params(emptyMap()), emptyMap(), DataMessage.class);
@@ -619,7 +678,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return a DataverseHttpResponse containing the response from the server
      * @throws DataverseException if an error occurs in the Dataverse operation
      * @throws IOException        if an input or output exception occurs
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#configure-a-dataset-to-use-a-specific-file-store">Dataverse API Documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#configure-a-dataset-to-use-a-specific-file-store">Dataverse API
+     * Documentation</a>
      */
     public DataverseHttpResponse<DataMessage> deleteStorageDriver(String label) throws DataverseException, IOException {
         return httpClientWrapper.delete(subPath("storageDriver"), params(emptyMap()), DataMessage.class);
@@ -645,7 +705,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return a hash map
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#set-an-embargo-on-files-in-a-dataset" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#set-an-embargo-on-files-in-a-dataset" target="_blank">Dataverse
+     * documentation</a>
      */
     // TODO: can the hash map be converted to a more specific object?
     public DataverseHttpResponse<HashMap> setEmbargo(Embargo embargo) throws IOException, DataverseException {
@@ -673,21 +734,25 @@ public class DatasetApi extends AbstractTargetedApi {
     }
 
     public DataverseHttpResponse<String> deleteFiles(List<Long> fileIds) throws IOException, DataverseException {
-        return httpClientWrapper.putJsonString(subPath("deleteFiles"), httpClientWrapper.writeValueAsString(fileIds), params(emptyMap()), extraHeaders, String.class);
+        return httpClientWrapper.putJsonString(subPath("deleteFiles"), httpClientWrapper.writeValueAsString(fileIds), params(emptyMap()),
+            extraHeaders, String.class);
     }
 
     public DataverseHttpResponse<String> updateFileMetadatas(List<FileMetaUpdate> fileMetas) throws IOException, DataverseException {
-        return httpClientWrapper.postJsonString(subPath("files/metadata"), httpClientWrapper.writeValueAsString(fileMetas), params(emptyMap()), extraHeaders, String.class);
+        return httpClientWrapper.postJsonString(subPath("files/metadata"), httpClientWrapper.writeValueAsString(fileMetas), params(emptyMap()),
+            extraHeaders, String.class);
     }
 
     /*
      * Helper methods
      */
-    private <D> DataverseHttpResponse<D> getVersionedFromTarget(String endPoint, String version, Class<?>... outputClass) throws IOException, DataverseException {
+    private <D> DataverseHttpResponse<D> getVersionedFromTarget(String endPoint, String version, Class<?>... outputClass)
+        throws IOException, DataverseException {
         return httpClientWrapper.get(versionedSubPath(endPoint, version), params(emptyMap()), extraHeaders, outputClass);
     }
 
-    private <D> DataverseHttpResponse<D> getVersionedFromTarget(String endPoint, String version, Map<String, List<String>> queryParams, Class<?>... outputClass)
+    private <D> DataverseHttpResponse<D> getVersionedFromTarget(String endPoint, String version, Map<String, List<String>> queryParams,
+        Class<?>... outputClass)
         throws IOException, DataverseException {
         return httpClientWrapper.get(versionedSubPath(endPoint, version), params(queryParams), extraHeaders, outputClass);
     }
@@ -738,7 +803,9 @@ public class DatasetApi extends AbstractTargetedApi {
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
      * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#dataset-locks" target="_blank">Dataverse documentation</a>
-     * @see <a href="https://github.com/DANS-KNAW/dans-dataverse-client-lib/blob/master/examples/src/main/java/nl/knaw/dans/lib/dataverse/example/DatasetGetLocks.java">Code example</a>
+     * @see <a
+     * href="https://github.com/DANS-KNAW/dans-dataverse-client-lib/blob/master/examples/src/main/java/nl/knaw/dans/lib/dataverse/example/DatasetGetLocks.java">Code
+     * example</a>
      */
     public DataverseHttpResponse<List<Lock>> getLocks() throws IOException, DataverseException {
         return getUnversionedFromTarget("locks", List.class, Lock.class);
@@ -748,11 +815,14 @@ public class DatasetApi extends AbstractTargetedApi {
      * Deletes a lock of the specified type from the dataset.
      *
      * @param lockType the type of lock to delete (for example, "InReview", "Ingest").
-     * @return a response envelope containing a {@link nl.knaw.dans.lib.dataverse.model.DataMessage} with information about the result of the deletion.
+     * @return a response envelope containing a {@link nl.knaw.dans.lib.dataverse.model.DataMessage} with information about the result of the
+     * deletion.
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request or returns an error status
      * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#dataset-locks" target="_blank">Dataverse documentation</a>
-     * @see <a href="https://github.com/DANS-KNAW/dans-dataverse-client-lib/blob/master/examples/src/main/java/nl/knaw/dans/lib/dataverse/example/DatasetDeleteLock.java">Code example</a>
+     * @see <a
+     * href="https://github.com/DANS-KNAW/dans-dataverse-client-lib/blob/master/examples/src/main/java/nl/knaw/dans/lib/dataverse/example/DatasetDeleteLock.java">Code
+     * example</a>
      */
     public DataverseHttpResponse<DataMessage> deleteLock(String lockType) throws IOException, DataverseException {
         Map<String, List<String>> parameters = new HashMap<>();
@@ -774,9 +844,9 @@ public class DatasetApi extends AbstractTargetedApi {
     }
 
     /**
-     * Utility function that lets you wait until all locks are cleared before proceeding. Unlike most other functions in this library, this does not correspond directly with an API call. Rather the
-     * {@link #getLocks()} call is done repeatedly to check if the locks have been cleared. Note that in scenarios where concurrent processes might access the same dataset it is not guaranteed that
-     * the locks, once cleared, stay that way.
+     * Utility function that lets you wait until all locks are cleared before proceeding. Unlike most other functions in this library, this does not
+     * correspond directly with an API call. Rather the {@link #getLocks()} call is done repeatedly to check if the locks have been cleared. Note that
+     * in scenarios where concurrent processes might access the same dataset it is not guaranteed that the locks, once cleared, stay that way.
      *
      * @param maxNumberOfRetries     the maximum number the check for unlock is made, defaults to [[awaitLockStateMaxNumberOfRetries]]
      * @param waitTimeInMilliseconds the time between tries, defaults to [[awaitLockStateMillisecondsBetweenRetries]]
@@ -794,7 +864,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @throws DataverseException when Dataverse fails to perform the request
      */
     public void awaitUnlock() throws IOException, DataverseException {
-        awaitUnlock(httpClientWrapper.getConfig().getAwaitLockStateMaxNumberOfRetries(), httpClientWrapper.getConfig().getAwaitLockStateMillisecondsBetweenRetries());
+        awaitUnlock(httpClientWrapper.getConfig().getAwaitLockStateMaxNumberOfRetries(),
+            httpClientWrapper.getConfig().getAwaitLockStateMillisecondsBetweenRetries());
     }
 
     /**
@@ -807,13 +878,15 @@ public class DatasetApi extends AbstractTargetedApi {
      * @throws DataverseException when Dataverse fails to perform the request
      */
     public void awaitUnlock(List<String> lockTypes, int maxNumberOfRetries, int waitTimeInMilliseconds) throws IOException, DataverseException {
-        awaitLockState(this::notLocked, String.format("Wait for unlock of types %s on %s expired", lockTypes, this.id), maxNumberOfRetries, waitTimeInMilliseconds, lockTypes.toArray(new String[0]));
+        awaitLockState(this::notLocked, String.format("Wait for unlock of types %s on %s expired", lockTypes, this.id), maxNumberOfRetries,
+            waitTimeInMilliseconds, lockTypes.toArray(new String[0]));
     }
 
     /**
-     * Utility function that lets you wait until a specified lock type is set. Unlike most other functions in this library, this does not correspond directly with an API call. Rather the
-     * {@link #getLocks()} call is done repeatedly to check if the locks has been set. A use case is when an http/sr workflow wants to make sure that a dataset has been locked on its behalf, so that
-     * it can be sure to have exclusive access via its invocation ID.
+     * Utility function that lets you wait until a specified lock type is set. Unlike most other functions in this library, this does not correspond
+     * directly with an API call. Rather the {@link #getLocks()} call is done repeatedly to check if the locks has been set. A use case is when an
+     * http/sr workflow wants to make sure that a dataset has been locked on its behalf, so that it can be sure to have exclusive access via its
+     * invocation ID.
      *
      * @param lockType               the lock type to wait for
      * @param maxNumberOfRetries     the maximum number the check for unlock is made, defaults to #awawaitLockStateMaxNumberOfRetries
@@ -822,7 +895,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @throws DataverseException when Dataverse fails to perform the request
      */
     public void awaitLock(String lockType, int maxNumberOfRetries, int waitTimeInMilliseconds) throws IOException, DataverseException {
-        awaitLockState(this::isLocked, String.format("Wait for lock of type %s expired", lockType), maxNumberOfRetries, waitTimeInMilliseconds, lockType);
+        awaitLockState(this::isLocked, String.format("Wait for lock of type %s expired", lockType), maxNumberOfRetries, waitTimeInMilliseconds,
+            lockType);
     }
 
     /**
@@ -833,7 +907,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @throws DataverseException when Dataverse fails to perform the request
      */
     public void awaitLock(String lockType) throws IOException, DataverseException {
-        awaitLock(lockType, httpClientWrapper.getConfig().getAwaitLockStateMaxNumberOfRetries(), httpClientWrapper.getConfig().getAwaitLockStateMillisecondsBetweenRetries());
+        awaitLock(lockType, httpClientWrapper.getConfig().getAwaitLockStateMaxNumberOfRetries(),
+            httpClientWrapper.getConfig().getAwaitLockStateMillisecondsBetweenRetries());
     }
 
     /**
@@ -857,8 +932,8 @@ public class DatasetApi extends AbstractTargetedApi {
     }
 
     /**
-     * Helper function that waits until the specified lockState function returns `true`, or throws a LockException if this never occurs within `maxNumberOrRetries` with `waitTimeInMilliseconds`
-     * pauses.
+     * Helper function that waits until the specified lockState function returns `true`, or throws a LockException if this never occurs within
+     * `maxNumberOrRetries` with `waitTimeInMilliseconds` pauses.
      *
      * @param desiredState           the function that returns whether the required state has been reached
      * @param errorMessage           error to report in LockException if it occurs
@@ -866,7 +941,8 @@ public class DatasetApi extends AbstractTargetedApi {
      * @param waitTimeInMilliseconds the time to wait between tries
      * @param lockTypesToCheck       type or types of locking
      */
-    private void awaitLockState(Locked desiredState, String errorMessage, int maxNumberOfRetries, int waitTimeInMilliseconds, String... lockTypesToCheck)
+    private void awaitLockState(Locked desiredState, String errorMessage, int maxNumberOfRetries, int waitTimeInMilliseconds,
+        String... lockTypesToCheck)
         throws IOException, DataverseException {
         int numberOfTimesTried = 0;
 
@@ -895,7 +971,8 @@ public class DatasetApi extends AbstractTargetedApi {
             locks = currentLocks.getCurrentLocks();
             numberOfTimesTried += 1;
         }
-        while (notAllLocksHaveDesiredState(desiredState, locks, lockTypesToCheck) && numberOfTimesTried != maxNumberOfRetries && currentLocks.slept());
+        while (notAllLocksHaveDesiredState(desiredState, locks, lockTypesToCheck) && numberOfTimesTried != maxNumberOfRetries
+            && currentLocks.slept());
 
         if (notAllLocksHaveDesiredState(desiredState, locks, lockTypesToCheck)) {
             var remainingLocks = locks.stream().map(Lock::getLockType).toList();
@@ -962,6 +1039,11 @@ public class DatasetApi extends AbstractTargetedApi {
         return getVersion(Version.LATEST.toString(), true).getData().getVersionState();
     }
 
+    private Path archivalStatusPath(String version) {
+        // subPath, unlike buildPath(targetBase, persistendId, ...), also works if the dataset is identified by its database id
+        return buildPath(subPath(version), "archivalStatus");
+    }
+
     /**
      * Returns the archival status of the dataset.
      *
@@ -969,10 +1051,60 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return the archival status
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#get-the-archival-status-of-a-dataset-by-version" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#get-the-archival-status-of-a-dataset-by-version"
+     * target="_blank">Dataverse documentation</a>
      */
     public DataverseHttpResponse<DatasetArchivalStatus> getArchivalStatus(String version) throws IOException, DataverseException {
-        return httpClientWrapper.get(buildPath(targetBase, persistendId, version, "archivalStatus"), params(emptyMap()), extraHeaders, DatasetArchivalStatus.class);
+        return httpClientWrapper.get(archivalStatusPath(version), params(emptyMap()), extraHeaders,
+            DatasetArchivalStatus.class);
+    }
+
+    /**
+     * Sets the archival status of a dataset version. Only superusers can do this.
+     *
+     * @param version the version of the dataset
+     * @param status  the status; must be settable (see {@link ArchivalStatus#isSettable()})
+     * @param message the location (URL) of the archival copy if the status is {@link ArchivalStatus#SUCCESS}, otherwise a description of the status
+     * @return a message from Dataverse
+     * @throws IOException        when I/O problems occur during the interaction with Dataverse
+     * @throws DataverseException when Dataverse fails to perform the request
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#set-the-archival-status-of-a-dataset-by-version"
+     * target="_blank">Dataverse documentation</a>
+     */
+    public DataverseHttpResponse<DataMessage> setArchivalStatus(String version, ArchivalStatus status, String message)
+        throws IOException, DataverseException {
+        return setArchivalStatus(version, new DatasetArchivalStatus(status.getValue(), message));
+    }
+
+    /**
+     * Sets the archival status of a dataset version. Only superusers can do this.
+     *
+     * @param version the version of the dataset
+     * @param status  the archival status; its status must be one of "pending", "success" or "failure", and its message must be present
+     * @return a message from Dataverse
+     * @throws IOException        when I/O problems occur during the interaction with Dataverse
+     * @throws DataverseException when Dataverse fails to perform the request
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#set-the-archival-status-of-a-dataset-by-version"
+     * target="_blank">Dataverse documentation</a>
+     */
+    public DataverseHttpResponse<DataMessage> setArchivalStatus(String version, DatasetArchivalStatus status) throws IOException, DataverseException {
+        return setArchivalStatus(version, httpClientWrapper.writeValueAsString(status));
+    }
+
+    /**
+     * Sets the archival status of a dataset version. Only superusers can do this.
+     *
+     * @param version the version of the dataset
+     * @param json    the archival status as a JSON object with the fields "status" ("pending", "success" or "failure") and "message"
+     * @return a message from Dataverse
+     * @throws IOException        when I/O problems occur during the interaction with Dataverse
+     * @throws DataverseException when Dataverse fails to perform the request
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#set-the-archival-status-of-a-dataset-by-version"
+     * target="_blank">Dataverse documentation</a>
+     */
+    public DataverseHttpResponse<DataMessage> setArchivalStatus(String version, String json) throws IOException, DataverseException {
+        return httpClientWrapper.putJsonString(archivalStatusPath(version), json, params(emptyMap()), extraHeaders,
+            DataMessage.class);
     }
 
     /**
@@ -982,9 +1114,10 @@ public class DatasetApi extends AbstractTargetedApi {
      * @return the archival status
      * @throws IOException        when I/O problems occur during the interaction with Dataverse
      * @throws DataverseException when Dataverse fails to perform the request
-     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#delete-the-archival-status-of-a-dataset-by-version" target="_blank">Dataverse documentation</a>
+     * @see <a href="https://guides.dataverse.org/en/latest/api/native-api.html#delete-the-archival-status-of-a-dataset-by-version"
+     * target="_blank">Dataverse documentation</a>
      */
     public DataverseHttpResponse<DataMessage> deleteArchivalStatus(String version) throws IOException, DataverseException {
-        return httpClientWrapper.delete(buildPath(targetBase, persistendId, version, "archivalStatus"), params(emptyMap()), DataMessage.class);
+        return httpClientWrapper.delete(archivalStatusPath(version), params(emptyMap()), DataMessage.class);
     }
 }
