@@ -53,6 +53,7 @@ public class DatasetVersion {
     private String alternativePersistentId;
     private String publicationDate;
     private String citationDate;
+    private String citationYear;
     private String versionNote;
     private String guestbookId;
     private License license;
@@ -83,5 +84,6 @@ public class DatasetVersion {
     private Map<String, MetadataBlock> metadataBlocks;
     private List<FileMeta> files;
     private String citation;
+    private String siteUrl;
     // isPartOf ignore!
 }
